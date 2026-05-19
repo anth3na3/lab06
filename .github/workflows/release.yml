@@ -3,7 +3,11 @@ name: Homework Release Packages
 on:
   push:
     tags:
-      - 'v*' # Срабатывает только при создании тэгов (например, v1.0.0)
+      - 'v*'
+
+# Выдаем права на запись контента (необходимо для создания релизов)
+permissions:
+  contents: write
 
 jobs:
   build:
