@@ -1,0 +1,70 @@
+name: Homework Release Packages
+
+on:
+  push:
+    tags:
+      - 'v*' # Срабатывает только при создании тэгов (например, v1.0.0)
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact_name: linux-packages
+          - os: macos-latest
+            artifact_name: macos-packages
+          - os: windows-latest
+            artifact_name: windows-packages
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install RPM tools (Linux only)
+      if: matrix.os == 'ubuntu-latest'
+      run: sudo apt-get update && sudo apt-get install -y rpm
+
+    - name: Configure CMake
+      run: cmake -S homework -B build -DCMAKE_BUILD_TYPE=Release
+
+    - name: Build and Package
+      run: cmake --build build --config Release --target package
+
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.artifact_name }}
+        path: |
+          build/*.deb
+          build/*.rpm
+          build/*.dmg
+          build/*.msi
+          build/*.tar.gz
+          build/*.zip
+        if-no-files-found: ignore
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts
+
+    - name: Flatten artifacts directory
+      run: |
+        mkdir -p deploy
+        find artifacts -type f -exec cp {} deploy/ \;
+        ls -la deploy
+
+    - name: Create Release and Upload Assets
+      uses: softprops/action-gh-release@v2
+      with:
+        files: deploy/*
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
