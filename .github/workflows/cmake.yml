@@ -1,4 +1,4 @@
-name: CMake CI
+name: CMake Pack
 
 on:
   push:
@@ -7,17 +7,20 @@ on:
     branches: [ master, main ]
 
 jobs:
-  build:
+  build-and-pack:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
 
     - name: Configure CMake
-      run: cmake -H. -B_build -DCMAKE_INSTALL_PREFIX=_install
+      run: cmake -H. -B_build -DCPACK_GENERATOR="TGZ"
 
-    - name: Build
-      run: cmake --build _build
+    - name: Build and Package
+      run: cmake --build _build --target package
 
-    - name: Install
-      run: cmake --build _build --target install
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: print-packages
+        path: _build/*.tar.gz
